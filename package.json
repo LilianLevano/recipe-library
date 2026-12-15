@@ -2,7 +2,7 @@
   "name": "recipe-library",
   "version": "1.0.0",
   "private": true,
-  "description": "Bibliothèque de recettes : API Gateway, microservice recettes et service PDF",
+  "description": "Recipe library: API gateway, recipe microservice and PDF service",
   "workspaces": [
     "gateway",
     "recipe-service",

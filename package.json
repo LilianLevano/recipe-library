@@ -1,0 +1,19 @@
+{
+  "name": "recipe-library",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bibliothèque de recettes : API Gateway, microservice recettes et service PDF",
+  "workspaces": [
+    "gateway",
+    "recipe-service",
+    "pdf-service"
+  ],
+  "scripts": {
+    "run": "concurrently -n gateway,recipes,pdf -c blue,green,magenta \"npm run dev -w gateway\" \"npm run dev -w recipe-service\" \"npm run dev -w pdf-service\"",
+    "test": "npm test --workspaces --if-present",
+    "build": "docker compose build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

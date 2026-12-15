@@ -1,0 +1,37 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Recipe {
+  id              Int          @id @default(autoincrement())
+  title           String
+  description     String?
+  instructions    String
+  prepTimeMinutes Int
+  servings        Int
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  ingredients     Ingredient[]
+
+  @@index([title])
+  @@map("recipes")
+}
+
+model Ingredient {
+  id       Int     @id @default(autoincrement())
+  name     String
+  quantity Float?
+  unit     String?
+  recipeId Int
+  recipe   Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@map("ingredients")
+}

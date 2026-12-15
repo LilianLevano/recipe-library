@@ -74,6 +74,8 @@ services:
       PDF_SERVICE_URL: http://pdf-service:3002
       PDF_SERVICE_API_KEY: ${PDF_SERVICE_API_KEY:-dev-only-api-key}
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@recipes.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
     ports:
       - "3000:3000"
     depends_on:

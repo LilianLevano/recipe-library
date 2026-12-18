@@ -1,11 +1,8 @@
-import express from "express";
+import { createApp } from "./app";
 
-const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
-app.get("/health", (_req, res) => {
-  res.json({ service: "recipe-service", status: "ok" });
-});
+const app = createApp();
 
 app.listen(PORT, () => {
   console.log(`recipe-service listening on http://localhost:${PORT}`);

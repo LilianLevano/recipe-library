@@ -1,4 +1,3 @@
-import { hash } from "bcryptjs";
 import { prisma } from "./data/prisma";
 
 async function main() {

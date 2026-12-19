@@ -17,6 +17,25 @@ De PDF-service stuurt events via RabbitMQ terug naar de gateway, die het aantal 
 
 **Technologieën:** Node.js, Express, TypeScript, Prisma, PostgreSQL, RabbitMQ, Docker.
 
+## Rate limiting
+
+De gateway beperkt het aantal requests per IP-adres met `express-rate-limit`.
+Wie de limiet overschrijdt, krijgt status `429 Too Many Requests` met een JSON-fout
+in hetzelfde formaat als de andere fouten, en een `Retry-After`-header.
+
+| Limiter          | Routes                                                                    | Limiet                | Waarom                                                                            |
+| ---------------- | ------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------- |
+| `generalLimiter` | alle routes onder `/api`                                                  | 100 requests / 15 min | beschermt de server tegen één client die te veel requests stuurt                  |
+| `authLimiter`    | `POST /api/auth/register` en `POST /api/auth/login` (één gedeelde teller) | 10 requests / 15 min  | bemoeilijkt brute force (wachtwoorden raden) en het massaal aanmaken van accounts |
+| `pdfLimiter`     | de PDF-route (komt later, met de PDF-service)                             | 5 requests / 10 min   | het genereren van een PDF kost veel rekenkracht                                   |
+
+- De statische bestanden in `public/` en `GET /health` worden niet beperkt.
+- Ook ongeldige requests tellen mee: de limiters staan vóór de validatie.
+- Elke response van `/api` bevat de standaardheaders `RateLimit` en `RateLimit-Policy` (IETF draft 8),
+  zodat een client ziet hoeveel requests er nog overblijven.
+- De tellers staan in het geheugen van de gateway en worden gereset bij een herstart.
+  Dat volstaat omdat er maar één gateway-instantie draait; met meerdere instanties is een gedeelde store (bv. Redis) nodig.
+
 ## Vereisten
 
 - Node.js 20 of hoger

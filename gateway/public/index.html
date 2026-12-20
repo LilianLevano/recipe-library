@@ -5,11 +5,66 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Recipe Library</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
 </head>
 
 <body>
-    <h1>Recipe Library</h1>
-    <p>The gateway is running.</p>
+    <header class="topbar">
+        <h1>Recipe Library</h1>
+
+        <!-- Shown only when logged in -->
+        <div id="session-box" class="session" hidden>
+            <span id="session-user"></span>
+            <button id="logout-button" type="button" class="secondary">Logout</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Errors and success messages -->
+        <div id="message" class="message" hidden></div>
+
+        <!-- Hidden when logged in -->
+        <section id="auth-section" class="auth">
+            <form id="register-form" class="card">
+                <h2>Register</h2>
+
+                <label for="register-email">Email</label>
+                <input id="register-email" type="email" autocomplete="email" required />
+
+                <label for="register-password">Password</label>
+                <input id="register-password" type="password" autocomplete="new-password" required />
+                <p class="hint">At least 8 characters</p>
+
+                <button type="submit">Create account</button>
+            </form>
+
+            <form id="login-form" class="card">
+                <h2>Login</h2>
+
+                <label for="login-email">Email</label>
+                <input id="login-email" type="email" autocomplete="email" required />
+
+                <label for="login-password">Password</label>
+                <input id="login-password" type="password" autocomplete="current-password" required />
+
+                <button type="submit">Log in</button>
+            </form>
+        </section>
+
+        <section id="recipes-section">
+            <h2>Recipes</h2>
+
+            <form id="search-form" class="search">
+                <input id="search-input" type="text" placeholder="Search recipes" aria-label="Search recipes" />
+                <button type="submit">Search</button>
+                <button id="search-clear" type="button" class="secondary" aria-label="Clear search">✕</button>
+            </form>
+
+            <ul id="recipe-list" class="recipe-list"></ul>
+            <p id="recipes-empty" class="empty" hidden>No recipes found</p>
+        </section>
+    </main>
 </body>
 
 </html>

@@ -1,0 +1,179 @@
+/* The browser hides [hidden] elements, but a "display" rule below would win: keep them hidden */
+[hidden] {
+    display: none !important;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    color: #1f2937;
+    background: #f5f5f4;
+}
+
+/* Header and content share the same centered column */
+.topbar,
+main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.topbar h1 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+.session {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+}
+
+h2 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+}
+
+.card {
+    padding: 1.25rem;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+/* Two forms side by side, stacked on narrow screens */
+.auth {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    font: inherit;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+}
+
+input:focus {
+    outline: 2px solid #bfdbfe;
+    border-color: #2563eb;
+}
+
+button {
+    padding: 0.5rem 1rem;
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background: #2563eb;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button.secondary {
+    color: #1f2937;
+    background: #e5e7eb;
+}
+
+button.secondary:hover {
+    background: #d1d5db;
+}
+
+.hint {
+    margin: -0.5rem 0 0.75rem;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+/* Message zone: the JS adds the class "error" or "success" */
+.message {
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid;
+    border-radius: 6px;
+}
+
+.message.error {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.message.success {
+    color: #166534;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.message p {
+    margin: 0;
+}
+
+.message ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
+
+.search {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.search input {
+    margin-bottom: 0;
+}
+
+.recipe-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Each <li> gets the classes "card recipe" from the JS */
+.recipe h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+}
+
+.recipe-meta {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #6b7280;
+}
+
+.empty {
+    margin: 0;
+    color: #6b7280;
+}

@@ -5,3 +5,8 @@ import { z } from "zod";
 export const recipeIdParamsSchema = z.object({
   recipeId: z.coerce.number().int().positive(),
 });
+
+// The :id in /api/admin/api-keys/:id
+export const apiKeyIdParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});

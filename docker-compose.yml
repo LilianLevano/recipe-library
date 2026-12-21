@@ -52,6 +52,7 @@ services:
       PORT: 3002
       DATABASE_URL: postgresql://recipes:recipes@postgres:5432/pdf
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      ADMIN_API_KEY: ${PDF_SERVICE_API_KEY:-dev-only-api-key}
     ports:
       - "3002:3002"
     depends_on:

@@ -19,3 +19,21 @@ export function getJwtConfig(): JwtConfig {
     expiresIn: process.env.JWT_EXPIRES_IN || "1h",
   };
 }
+
+export type PdfServiceConfig = {
+  url: string;
+  apiKey: string;
+};
+
+// Same idea as getJwtConfig(): read when needed, so tests can change the values
+export function getPdfServiceConfig(): PdfServiceConfig {
+  const apiKey = process.env.PDF_SERVICE_API_KEY;
+  if (!apiKey) {
+    throw new Error("PDF_SERVICE_API_KEY is not set");
+  }
+
+  return {
+    url: process.env.PDF_SERVICE_URL || "http://localhost:3002",
+    apiKey,
+  };
+}

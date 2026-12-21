@@ -1,0 +1,12 @@
+// Reads settings from ENV variables
+
+// A function instead of a const: the value is read when we need it,
+// so tests can set process.env.ADMIN_API_KEY before the first call
+export function getAdminApiKey() {
+  const adminApiKey = process.env.ADMIN_API_KEY;
+  if (!adminApiKey) {
+    throw new Error("ADMIN_API_KEY is not set.");
+  }
+
+  return adminApiKey;
+}

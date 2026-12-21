@@ -3,6 +3,7 @@ import { apiKeyRouter } from "./api/routes/apiKeyRoutes";
 import { requireApiKey } from "./api/middlewares/requireApiKey";
 import { notFound } from "./api/middlewares/notFound";
 import { errorHandler } from "./api/middlewares/errorHandler";
+import { pdfJobRouter } from "./api/routes/pdfJobRoutes";
 
 export function createApp() {
   const app = express();
@@ -16,6 +17,8 @@ export function createApp() {
   app.get("/ping", requireApiKey, (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  app.use("/jobs", pdfJobRouter);
 
   app.use("/keys", apiKeyRouter);
 

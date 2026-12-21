@@ -10,3 +10,14 @@ export function getAdminApiKey() {
 
   return adminApiKey;
 }
+
+// Extra waiting time before a PDF is made, so the "pending" status is visible
+export function getPdfDelayMs() {
+  const delay = process.env.PDF_DELAY_MS;
+
+  if (!delay) {
+    return 3000;
+  }
+
+  return Number(delay);
+}

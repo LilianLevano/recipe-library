@@ -20,3 +20,26 @@ model ApiKey {
 
   @@map("api_keys")
 }
+
+enum PdfJobType {
+  recipe
+  shoppingList
+}
+
+enum PdfJobStatus {
+  pending
+  done
+  failed
+}
+
+model PdfJob {
+  id         String       @id @default(uuid())
+  type       PdfJobType
+  status     PdfJobStatus @default(pending)
+  pdf        Bytes?
+  error      String?
+  createdAt  DateTime     @default(now())
+  finishedAt DateTime?
+
+  @@map("pdf_jobs")
+}

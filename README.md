@@ -27,7 +27,7 @@ in hetzelfde formaat als de andere fouten, en een `Retry-After`-header.
 | ---------------- | ------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------- |
 | `generalLimiter` | alle routes onder `/api`                                                  | 100 requests / 15 min | beschermt de server tegen één client die te veel requests stuurt                  |
 | `authLimiter`    | `POST /api/auth/register` en `POST /api/auth/login` (één gedeelde teller) | 10 requests / 15 min  | bemoeilijkt brute force (wachtwoorden raden) en het massaal aanmaken van accounts |
-| `pdfLimiter`     | de PDF-route (komt later, met de PDF-service)                             | 5 requests / 10 min   | het genereren van een PDF kost veel rekenkracht                                   |
+| `pdfLimiter`     | het aanmaken van een PDF via de gateway (komt later)                      | 5 requests / 10 min   | het genereren van een PDF kost veel rekenkracht                                   |
 
 - De statische bestanden in `public/` en `GET /health` worden niet beperkt.
 - Ook ongeldige requests tellen mee: de limiters staan vóór de validatie.
@@ -43,7 +43,7 @@ De PDF-service is de externe service: elke request moet een geldige sleutel mees
 | Sleutel        | Waar staat hij                                                                                 | Wat mag hij                                                   |
 | -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | Hoofdsleutel   | `ADMIN_API_KEY` in de PDF-service, met dezelfde waarde als `PDF_SERVICE_API_KEY` in de gateway | sleutels beheren (`/keys`) én de gewone routes gebruiken      |
-| Gewone sleutel | aangemaakt door een admin, opgeslagen in de tabel `api_keys`                                   | alleen de gewone routes (nu `GET /ping`, later de PDF-routes) |
+| Gewone sleutel | aangemaakt door een admin, opgeslagen in de tabel `api_keys`                                   | alleen de gewone routes (`/jobs` en `GET /ping`)              |
 
 De gateway gebruikt de hoofdsleutel om de PDF-service aan te roepen.
 Die sleutel komt nooit in de front-end: alles wat de browser ontvangt, kan iedereen lezen.
@@ -83,6 +83,8 @@ Een ingetrokken sleutel geeft `403`. Een sleutel twee keer intrekken geeft opnie
 | `DELETE /keys/:id`           | hoofdsleutel         | `204`, `400`, `404`, `401`, `403`                 |
 | `GET /ping`                  | elke geldige sleutel | `200 { status: "ok" }`, `401`, `403`              |
 
+De routes voor PDF's (`/jobs`) staan in [PDF's en boodschappenlijsten](#pdfs-en-boodschappenlijsten).
+
 ### Routes van de gateway (alleen admins)
 
 | Route                            | Beveiligd met     | Roept aan          |
@@ -93,6 +95,80 @@ Een ingetrokken sleutel geeft `403`. Een sleutel twee keer intrekken geeft opnie
 
 Zonder token geeft de gateway `401`, met een gewone gebruiker `403`.
 Als de PDF-service niet bereikbaar is of de sleutel van de gateway weigert, antwoordt de gateway `502`.
+
+## PDF's en boodschappenlijsten
+
+De PDF-service maakt met `pdfkit` een PDF van één of meer recepten (`recipe`, één pagina per recept)
+of een boodschappenlijst (`shoppingList`, de ingrediënten van alle recepten samengevoegd op één pagina).
+Zoals een echte externe API kent de service onze recepten niet: de client stuurt alles mee wat op de PDF moet komen.
+
+### Waarom een job met `202`?
+
+Een PDF maken mag lang duren. Daarom wacht de request niet tot de PDF klaar is:
+
+1. `POST /jobs` slaat een job op met status `pending` en antwoordt meteen `202 Accepted`, met het id van de job
+   en de header `Location: /jobs/<id>`.
+2. De PDF wordt op de achtergrond gemaakt. Daarna krijgt de job de status `done` of `failed`.
+3. De client vraagt `GET /jobs/:id` opnieuw op (polling) tot de status niet meer `pending` is.
+4. Bij `done` downloadt de client de PDF met `GET /jobs/:id/pdf`. Zolang de PDF niet klaar is of als hij mislukt is, geeft die route `409 Conflict`.
+
+| Status    | Betekenis                                                 |
+| --------- | --------------------------------------------------------- |
+| `pending` | de job is aangemaakt, de PDF wordt nog gemaakt            |
+| `done`    | de PDF staat klaar om te downloaden                       |
+| `failed`  | er ging iets mis, de reden staat in `error`               |
+
+Het id van een job is een UUID, zodat niemand de job van iemand anders kan raden.
+De PDF zelf wordt in de database bewaard (kolom `pdf`, type `bytea`) en zit nooit in de JSON-antwoorden.
+De gegevens van de recepten worden niet opgeslagen: als de service herstart terwijl een job loopt, blijft die job `pending`.
+
+### Routes
+
+Alle routes zijn beveiligd met `X-API-Key` (hoofdsleutel of gewone sleutel).
+
+| Route               | Antwoorden                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `POST /jobs`        | `202 { job }` + header `Location`, `400`, `401`, `403`                                                 |
+| `GET /jobs/:id`     | `200 { job }` (`id`, `type`, `status`, `error`, `createdAt`, `finishedAt`), `400`, `404`, `401`, `403` |
+| `GET /jobs/:id/pdf` | `200` met het PDF-bestand (`application/pdf`), `404`, `409` (nog niet klaar of mislukt), `401`, `403`  |
+
+Een id dat geen UUID is (bv. `abc`) geeft `400`.
+
+Voorbeeld van een body voor `POST /jobs` (1 tot 10 recepten, elk recept minstens één ingrediënt):
+
+```json
+{
+  "type": "shoppingList",
+  "recipes": [
+    {
+      "title": "Pancakes",
+      "servings": 4,
+      "prepTimeMinutes": 20,
+      "instructions": "Alles mengen en bakken in een hete pan.",
+      "ingredients": [
+        { "name": "bloem", "quantity": 250, "unit": "g" },
+        { "name": "zout", "quantity": null, "unit": null }
+      ]
+    }
+  ]
+}
+```
+
+`servings`, `prepTimeMinutes` en `instructions` zijn optioneel. Een ontbrekende `quantity` of `unit` wordt `null`.
+
+### Ingrediënten samenvoegen
+
+Voor de boodschappenlijst worden ingrediënten met dezelfde naam én dezelfde eenheid één regel, en hun hoeveelheden worden opgeteld.
+
+- De naam wordt vergeleken zonder hoofdletters en spaties aan het begin en einde: `Sugar` en ` sugar` zijn hetzelfde.
+- Eenheden worden niet omgerekend: `200 g` en `1 kg` bloem blijven twee regels.
+- Een hoeveelheid `null` ("naar smaak") telt niet mee: `null` + `null` blijft `null`, `null` + `3` wordt `3`.
+
+### `PDF_DELAY_MS`
+
+Een PDF met `pdfkit` is in een paar milliseconden klaar. Om te tonen dat de service een langere taak aankan,
+wacht hij bewust `PDF_DELAY_MS` milliseconden voor hij de PDF maakt (standaard `3000`).
+Zo is de status `pending` zichtbaar in Postman en in de front-end. In de tests staat de wachttijd op `0`.
 
 ## Vereisten
 

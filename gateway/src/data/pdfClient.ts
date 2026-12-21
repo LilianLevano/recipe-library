@@ -1,4 +1,3 @@
-import { response } from "express";
 import { HttpError } from "../api/errors/HttpError";
 import { getPdfServiceConfig } from "../config";
 

@@ -16,6 +16,7 @@ import {
   buildShoppingListPdf,
   type RecipeInput,
 } from "./pdfDocuments";
+import { publishPdfEvent } from "../data/pdfEventPublisher";
 
 const PDF_JOB_NOT_FOUND = "PDF job not found";
 
@@ -86,12 +87,12 @@ export async function processJob(
     }
     await setPdfJobDone(jobId, pdf);
 
-    // RabbitMQ later
+    publishPdfEvent({ event: "pdf.generated", jobId: jobId });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     await setPdfJobFailed(jobId, message);
 
-    // RabbitMQ later
+    publishPdfEvent({ event: "pdf.failed", jobId: jobId });
   }
 }
 

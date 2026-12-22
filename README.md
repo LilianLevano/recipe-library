@@ -170,6 +170,59 @@ Een PDF met `pdfkit` is in een paar milliseconden klaar. Om te tonen dat de serv
 wacht hij bewust `PDF_DELAY_MS` milliseconden voor hij de PDF maakt (standaard `3000`).
 Zo is de status `pending` zichtbaar in Postman en in de front-end. In de tests staat de wachttijd op `0`.
 
+## Events met RabbitMQ
+
+Als een job klaar is, stuurt de PDF-service een event naar de gateway. De gateway telt zo hoeveel PDF's er gemaakt en mislukt zijn.
+
+```
+PDF-service → queue "pdf-events" (RabbitMQ) → gateway → tabel pdf_stats → GET /api/stats
+```
+
+### Waarom events?
+
+De PDF-service hoeft de gateway niet te kennen en niet op een antwoord te wachten.
+Staat de gateway uit, dan bewaart RabbitMQ de berichten tot ze weer draait. Bij een gewone HTTP-request zou de telling verloren gaan.
+
+### De queue en het bericht
+
+Er is één queue, `pdf-events`. Ze is `durable` en de berichten zijn `persistent`: beide overleven een herstart van RabbitMQ.
+Een bericht is JSON:
+
+```json
+{ "event": "pdf.generated", "jobId": "3f9a1c2e-8b4d-4e1f-9a2b-7c6d5e4f3a2b" }
+```
+
+| Event           | Wanneer                                        |
+| --------------- | ---------------------------------------------- |
+| `pdf.generated` | de PDF is opgeslagen, de job is `done`         |
+| `pdf.failed`    | er ging iets mis, de job is `failed`           |
+
+### Verwerking in de gateway
+
+De gateway controleert elk bericht met zod, net als de body van een request, en antwoordt daarna aan RabbitMQ:
+
+- `ack`: de telling is opgeslagen, het bericht mag weg.
+- `nack` zonder requeue: het bericht kon niet verwerkt worden. Het wordt gelogd en weggegooid,
+  want een ongeldig bericht zou anders eindeloos terugkomen. Een geldig event gaat dus ook verloren als de database op dat moment uitstaat.
+
+RabbitMQ kan hetzelfde bericht twee keer afleveren. Daarom is `jobId` uniek in `pdf_stats` en gebruikt de gateway een `upsert`: elke job telt maar één keer.
+
+### Als RabbitMQ uitstaat
+
+Beide services blijven werken en maken vanzelf opnieuw verbinding zodra RabbitMQ terug is.
+PDF's worden gewoon gemaakt, maar events uit die periode gaan verloren en worden niet geteld. De PDF-service logt ze wel.
+
+### Route
+
+| Route            | Beveiligd met | Antwoord                                      |
+| ---------------- | ------------- | --------------------------------------------- |
+| `GET /api/stats` | publiek       | `200 { stats: { generated: 3, failed: 1 } }` |
+
+De route is publiek omdat ze alleen twee totalen toont, zonder persoonlijke gegevens.
+
+De queue bekijken kan in de management-UI op `http://localhost:15673` (`guest` / `guest`).
+Vanaf je eigen pc luistert RabbitMQ op poort `5673`, binnen Docker op `5672`.
+
 ## Vereisten
 
 - Node.js 20 of hoger

@@ -21,3 +21,7 @@ export function getPdfDelayMs() {
 
   return Number(delay);
 }
+
+export function getRabbitMqUrl(): string {
+  return process.env.RABBITMQ_URL || "amqp://guest:guest@localhost:5673";
+}

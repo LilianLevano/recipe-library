@@ -9,6 +9,7 @@ import {
   setPdfJobFailed,
 } from "../src/data/pdfJobRepository";
 import { type PdfJob } from "../src/generated/prisma/client";
+import { publishPdfEvent } from "../src/data/pdfEventPublisher";
 
 // Replace the data layer with fakes: these tests never touch a real database
 vi.mock("../src/data/pdfJobRepository", () => ({
@@ -16,6 +17,12 @@ vi.mock("../src/data/pdfJobRepository", () => ({
   findPdfJobById: vi.fn(),
   setPdfJobDone: vi.fn(),
   setPdfJobFailed: vi.fn(),
+}));
+
+// No real RabbitMQ in the tests either
+vi.mock("../src/data/pdfEventPublisher", () => ({
+  publishPdfEvent: vi.fn(),
+  connectPublisher: vi.fn(),
 }));
 
 // npm test does not load .env: a master key of our own, and no waiting time
@@ -175,20 +182,30 @@ describe("GET /jobs/:id/pdf", () => {
 
 // processJob called directly: no HTTP, no waiting for the background
 describe("processJob", () => {
-  it("saves the PDF and does not mark the job as failed", async () => {
+  it("saves the PDF and publishes pdf.generated", async () => {
     vi.mocked(setPdfJobDone).mockResolvedValue(undefined);
 
     await processJob(JOB_ID, jobInput);
 
     expect(setPdfJobDone).toHaveBeenCalledTimes(1);
     expect(setPdfJobFailed).not.toHaveBeenCalled();
+    expect(publishPdfEvent).toHaveBeenCalledTimes(1);
+    expect(publishPdfEvent).toHaveBeenCalledWith({
+      event: "pdf.generated",
+      jobId: JOB_ID,
+    });
   });
 
-  it("marks the job as failed when saving the PDF fails", async () => {
+  it("marks the job as failed and publishes pdf.failed when saving the PDF fails", async () => {
     vi.mocked(setPdfJobDone).mockRejectedValue(new Error("Database is down"));
 
     await processJob(JOB_ID, jobInput);
 
     expect(setPdfJobFailed).toHaveBeenCalledWith(JOB_ID, "Database is down");
+    expect(publishPdfEvent).toHaveBeenCalledTimes(1);
+    expect(publishPdfEvent).toHaveBeenCalledWith({
+      event: "pdf.failed",
+      jobId: JOB_ID,
+    });
   });
 });

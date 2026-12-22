@@ -28,7 +28,7 @@ export const authLimiter = rateLimit({
   },
 });
 
-// Generating a PDF is expensive: plugged in later with the PDF route
+// Generating a PDF is expensive: only used on POST /api/pdf/jobs
 export const pdfLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutes
   limit: 5,

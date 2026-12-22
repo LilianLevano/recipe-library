@@ -1,5 +1,6 @@
 import { HttpError } from "../api/errors/HttpError";
 import { getPdfServiceConfig } from "../config";
+import { toFetchError } from "./fetchError";
 
 const PDF_SERVICE_UNAVAILABLE = "PDF service unavailable";
 
@@ -17,7 +18,7 @@ export type ApiKeyInfo = {
 export type NewApiKey = ApiKeyInfo & { key: string };
 
 // Sends one request to the pdf-service, always with the master key in X-API-KEY
-async function callPdfService(
+export async function callPdfService(
   method: string,
   path: string,
   body?: unknown,
@@ -41,8 +42,7 @@ async function callPdfService(
       signal: AbortSignal.timeout(5000),
     });
   } catch (error) {
-    console.error(error);
-    throw new HttpError(502, PDF_SERVICE_UNAVAILABLE);
+    throw toFetchError(error, "PDF service");
   }
 
   return response;
@@ -50,7 +50,7 @@ async function callPdfService(
 
 // A status we did not expect: the problem is between the gateway and the pdf-service,
 // not in the admin's request, so the admin gets a 502
-function unexpectedStatus(response: Response): HttpError {
+export function unexpectedStatus(response: Response): HttpError {
   if (response.status === 401 || response.status === 403) {
     console.error(
       "pdf-service refused our key: PDF_SERVICE_API_KEY must equal its ADMIN_API_KEY",

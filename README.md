@@ -27,7 +27,7 @@ in hetzelfde formaat als de andere fouten, en een `Retry-After`-header.
 | ---------------- | ------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------- |
 | `generalLimiter` | alle routes onder `/api`                                                  | 100 requests / 15 min | beschermt de server tegen één client die te veel requests stuurt                  |
 | `authLimiter`    | `POST /api/auth/register` en `POST /api/auth/login` (één gedeelde teller) | 10 requests / 15 min  | bemoeilijkt brute force (wachtwoorden raden) en het massaal aanmaken van accounts |
-| `pdfLimiter`     | het aanmaken van een PDF via de gateway (komt later)                      | 5 requests / 10 min   | het genereren van een PDF kost veel rekenkracht                                   |
+| `pdfLimiter`     | `POST /api/pdf/jobs` (een PDF aanmaken via de gateway)                    | 5 requests / 10 min   | het genereren van een PDF kost veel rekenkracht                                   |
 
 - De statische bestanden in `public/` en `GET /health` worden niet beperkt.
 - Ook ongeldige requests tellen mee: de limiters staan vóór de validatie.
@@ -95,6 +95,7 @@ De routes voor PDF's (`/jobs`) staan in [PDF's en boodschappenlijsten](#pdfs-en-
 
 Zonder token geeft de gateway `401`, met een gewone gebruiker `403`.
 Als de PDF-service niet bereikbaar is of de sleutel van de gateway weigert, antwoordt de gateway `502`.
+Antwoordt de PDF-service niet binnen 5 seconden, dan is het `504` (zie [502 of 504](#502-of-504)).
 
 ## PDF's en boodschappenlijsten
 
@@ -169,6 +170,72 @@ Voor de boodschappenlijst worden ingrediënten met dezelfde naam én dezelfde ee
 Een PDF met `pdfkit` is in een paar milliseconden klaar. Om te tonen dat de service een langere taak aankan,
 wacht hij bewust `PDF_DELAY_MS` milliseconden voor hij de PDF maakt (standaard `3000`).
 Zo is de status `pending` zichtbaar in Postman en in de front-end. In de tests staat de wachttijd op `0`.
+
+## PDF's via de gateway
+
+Een gebruiker praat nooit rechtstreeks met de PDF-service, maar altijd met de gateway:
+
+```
+client (JWT) → gateway → recipe-service (recepten ophalen)
+                       → PDF-service (job aanmaken, met X-API-Key)
+```
+
+- De client bewijst met zijn JWT wie hij is. De gateway voegt zelf de sleutel `X-API-Key` toe, die dus op de server blijft.
+- De client stuurt alleen de id's van de recepten. De gateway haalt de recepten op en stuurt enkel door wat op de PDF moet komen.
+
+### Routes
+
+| Route                       | Beveiligd met      | Antwoorden                                                                  |
+| --------------------------- | ------------------ | --------------------------------------------------------------------------- |
+| `POST /api/pdf/jobs`        | JWT + `pdfLimiter` | `202 { job }` + header `Location`, `400`, `401`, `404`, `429`, `502`, `504` |
+| `GET /api/pdf/jobs/:id`     | JWT                | `200 { job }`, `400`, `401`, `404`, `502`, `504`                            |
+| `GET /api/pdf/jobs/:id/pdf` | JWT                | `200` met het PDF-bestand, `400`, `401`, `404`, `409`, `502`, `504`         |
+
+Voorbeeld van een body voor `POST /api/pdf/jobs` (`type` is `recipe` of `shoppingList`, met 1 tot 10 id's):
+
+```json
+{ "type": "shoppingList", "recipeIds": [1, 2] }
+```
+
+Bestaat een van de recepten niet, dan antwoordt de gateway `404` (bv. `Recipe 99 not found`) en wordt er geen job aangemaakt.
+
+Alleen het aanmaken van een PDF is beperkt door `pdfLimiter`: de status meerdere keren opvragen is normaal.
+
+Elke ingelogde gebruiker die het id van een job kent, kan die job opvragen.
+Dat volstaat hier: het id is een UUID die in de praktijk niet te raden is, en de recepten zijn publiek.
+
+### 502 of 504
+
+| Status                | Betekenis                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `502 Bad Gateway`     | de andere service is niet bereikbaar of geeft een onverwacht antwoord (bv. ze weigert onze sleutel)        |
+| `504 Gateway Timeout` | de andere service is wel bereikbaar, maar antwoordt niet binnen 5 seconden                                 |
+
+`PDF_DELAY_MS` veroorzaakt geen `504`: de PDF wordt op de achtergrond gemaakt en de `202` vertrekt meteen.
+
+### Waarom `error` niet wordt doorgestuurd
+
+De PDF-service zet in het veld `error` een technische melding, bv. `Database is down`.
+De gateway haalt dat veld weg: de gebruiker heeft er niets aan, en het verraadt hoe het systeem vanbinnen werkt.
+Aan de status `failed` ziet de client genoeg.
+
+## Contract test
+
+De gateway en de PDF-service moeten het eens zijn over het formaat van hun berichten: welke velden, welke types.
+Die afspraak staat op één plaats, in `contracts/pdfServiceContract.ts`, en de tests van **beide** services gebruiken ze:
+
+| Test                                 | Controleert                                                        |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `pdf-service/tests/contract.test.ts` | de echte antwoorden van de PDF-service volgen het contract         |
+| `gateway/tests/pdfJobClient.test.ts` | wat de gateway verstuurt volgt het contract, en de nagebootste job ook |
+
+Verandert één kant het formaat, dan faalt een test nog voor de fout in de applicatie opduikt.
+Het contract gebruikt `z.strictObject`: niet alleen een ontbrekend veld, maar ook een extra veld laat de test falen.
+
+```
+npm test -w pdf-service
+npm test -w gateway
+```
 
 ## Events met RabbitMQ
 

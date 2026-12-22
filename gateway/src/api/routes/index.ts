@@ -7,6 +7,7 @@ import { favoriteRouter } from "./favoriteRoutes";
 import { ratingRouter } from "./ratingRoutes";
 import { apiKeyRouter } from "./apiKeyRoutes";
 import { statsRouter } from "./statsRoutes";
+import { pdfJobRouter } from "./pdfJobRoutes";
 
 // Every /api route is registered here
 export const apiRouter = Router();
@@ -19,3 +20,4 @@ apiRouter.use("/favorites", favoriteRouter);
 apiRouter.use("/ratings", ratingRouter);
 apiRouter.use("/admin/api-keys", apiKeyRouter);
 apiRouter.use("/stats", statsRouter);
+apiRouter.use("/pdf/jobs", pdfJobRouter);

@@ -68,6 +68,7 @@
             </form>
             <button id="shopping-button" type="button" class="shopping-button" hidden disabled>Shopping list
                 (0)</button>
+            <button id="new-recipe-button" type="button" class="shopping-button" hidden>New recipe</button>
             <ul id="recipe-list" class="recipe-list"></ul>
             <p id="recipes-empty" class="empty" hidden>No recipes found</p>
         </section>
@@ -75,6 +76,10 @@
         <section id="detail-section" class="card" hidden>
             <button id="detail-back" type="button" class="secondary">Back</button>
             <button id="pdf-button" type="button" hidden>PDF</button>
+            <!-- Admin only -->
+            <button id="edit-button" type="button" class="secondary" hidden>Edit</button>
+            <button id="delete-button" type="button" class="danger" hidden>Delete</button>
+
 
             <h2 id="detail-title" class="detail-title"></h2>
             <p id="detail-meta" class="recipe-meta"></p>
@@ -101,6 +106,54 @@
                     <button type="submit">Rate</button>
                 </form>
             </div>
+        </section>
+        <!-- Admin only: replaces the list while creating or changing a recipe -->
+        <section id="recipe-form-section" class="card" hidden>
+            <form id="recipe-form">
+                <h2 id="recipe-form-title">New recipe</h2>
+
+                <label for="recipe-title">Title</label>
+                <input id="recipe-title" type="text" required />
+
+                <label for="recipe-description">Description (optional)</label>
+                <input id="recipe-description" type="text" />
+
+                <label for="recipe-instructions">Instructions</label>
+                <textarea id="recipe-instructions" rows="6" required></textarea>
+
+                <label for="recipe-time">Preparation time (minutes)</label>
+                <input id="recipe-time" type="number" min="1" required />
+
+                <label for="recipe-servings">Servings</label>
+                <input id="recipe-servings" type="number" min="1" required />
+
+                <h3>Ingredients</h3>
+                <div id="ingredient-rows"></div>
+                <button id="ingredient-add" type="button" class="secondary">Add ingredient</button>
+
+                <div class="form-actions">
+                    <button id="recipe-save" type="submit">Save</button>
+                    <button id="recipe-cancel" type="button" class="secondary">Cancel</button>
+                </div>
+            </form>
+        </section>
+        <!-- Admin only -->
+        <section id="keys-section" class="card keys" hidden>
+            <h2>API keys</h2>
+
+            <form id="key-form" class="search">
+                <input id="key-name" type="text" maxlength="50" placeholder="Name of the new key"
+                    aria-label="Name of the new key" required />
+                <button id="key-create" type="submit">Create key</button>
+            </form>
+
+            <div id="new-key-box" class="new-key" hidden>
+                <p>Copy this key now, it is shown only once:</p>
+                <code id="new-key"></code>
+            </div>
+
+            <ul id="key-list" class="key-list"></ul>
+            <p id="keys-empty" class="empty" hidden>No API keys yet</p>
         </section>
     </main>
     <footer class="footer">

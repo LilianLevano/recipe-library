@@ -296,3 +296,119 @@ input[type="checkbox"] {
     color: #6b7280;
     border-top: 1px solid #e5e7eb;
 }
+
+button.danger {
+    background: #dc2626;
+}
+
+button.danger:hover {
+    background: #b91c1c;
+}
+
+textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    font: inherit;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+}
+
+/* Name, quantity, unit and the Remove button on one line */
+.ingredient-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.ingredient-row input {
+    margin-bottom: 0;
+}
+
+.form-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+/* API keys */
+.keys {
+    margin-top: 2rem;
+}
+
+.new-key {
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+}
+
+.new-key p {
+    margin: 0 0 0.25rem;
+}
+
+/* One click selects the whole key; a long key goes to the next line */
+.new-key code {
+    user-select: all;
+    overflow-wrap: anywhere;
+}
+
+.key-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.key-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid #e5e7eb;
+}
+
+textarea:focus {
+    outline: 2px solid #bfdbfe;
+    border-color: #2563eb;
+}
+
+/* A very long word goes to the next line instead of leaving its card */
+body {
+    overflow-wrap: break-word;
+}
+
+/* Small screens */
+@media (max-width: 600px) {
+    .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .session,
+    .search,
+    .recipe-actions {
+        flex-wrap: wrap;
+    }
+
+    /* The text field takes the whole line, the buttons go below */
+    .search input {
+        flex: 1 1 100%;
+    }
+
+    .select-recipe {
+        margin-left: 0;
+    }
+
+    /* The name above, then quantity, unit and Remove */
+    .ingredient-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        margin-bottom: 1rem;
+    }
+
+    .ingredient-name {
+        grid-column: 1 / -1;
+    }
+}

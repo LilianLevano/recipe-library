@@ -59,10 +59,41 @@
                 <input id="search-input" type="text" placeholder="Search recipes" aria-label="Search recipes" />
                 <button type="submit">Search</button>
                 <button id="search-clear" type="button" class="secondary" aria-label="Clear search">✕</button>
+                <button id="favorites-button" type="button" class="secondary" hidden>My favorites</button>
             </form>
 
             <ul id="recipe-list" class="recipe-list"></ul>
             <p id="recipes-empty" class="empty" hidden>No recipes found</p>
+        </section>
+        <!-- Replaces the recipe list when a recipe is open -->
+        <section id="detail-section" class="card" hidden>
+            <button id="detail-back" type="button" class="secondary">Back</button>
+
+            <h2 id="detail-title" class="detail-title"></h2>
+            <p id="detail-meta" class="recipe-meta"></p>
+            <p id="detail-description"></p>
+
+            <h3>Ingredients</h3>
+            <ul id="detail-ingredients"></ul>
+
+            <h3>Instructions</h3>
+            <p id="detail-instructions" class="instructions"></p>
+            <!-- Shown only when logged in -->
+            <div id="rating-box" class="rating-box" hidden>
+                <h3>Rate this recipe</h3>
+                <p id="rating-summary" class="recipe-meta"></p>
+
+                <form id="rating-form" class="rating-form">
+                    <div class="stars">
+                        <label><input type="radio" name="score" value="1" aria-label="1 star" required />★</label>
+                        <label><input type="radio" name="score" value="2" aria-label="2 stars" />★</label>
+                        <label><input type="radio" name="score" value="3" aria-label="3 stars" />★</label>
+                        <label><input type="radio" name="score" value="4" aria-label="4 stars" />★</label>
+                        <label><input type="radio" name="score" value="5" aria-label="5 stars" />★</label>
+                    </div>
+                    <button type="submit">Rate</button>
+                </form>
+            </div>
         </section>
     </main>
 </body>

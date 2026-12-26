@@ -177,3 +177,83 @@ button.secondary:hover {
     margin: 0;
     color: #6b7280;
 }
+
+/* Recipe detail */
+.detail-title {
+    margin: 1rem 0 0.25rem;
+    font-size: 1.4rem;
+}
+
+/* Keep the line breaks typed in the instructions */
+.instructions {
+    margin: 0;
+    white-space: pre-line;
+}
+
+/* Buttons at the bottom of a recipe card */
+.recipe-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* Rating box */
+.rating-box {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: #fafaf9;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.rating-box h3 {
+    margin: 0;
+}
+
+.rating-form {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+.stars {
+    display: flex;
+}
+
+.stars label {
+    position: relative;
+    margin: 0;
+    padding: 0 0.1rem;
+    font-size: 2rem;
+    line-height: 1;
+    color: #d1d5db;
+    cursor: pointer;
+}
+
+/* The radio button is invisible: the star is what you click */
+.stars input {
+    position: absolute;
+    width: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+/* Yellow: the chosen star and every star before it, same when hovering */
+.stars label:has(input:checked),
+.stars label:has(~ label input:checked),
+.stars label:hover,
+.stars label:has(~ label:hover) {
+    color: #f59e0b;
+}
+
+/* Visible focus for keyboard users */
+.stars label:has(input:focus-visible) {
+    outline: 2px solid #2563eb;
+    border-radius: 4px;
+}

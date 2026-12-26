@@ -33,6 +33,15 @@ const ratingBox = document.getElementById("rating-box");
 const ratingSummary = document.getElementById("rating-summary");
 const ratingForm = document.getElementById("rating-form");
 
+const pdfBox = document.getElementById("pdf-box");
+const pdfStatus = document.getElementById("pdf-status");
+const pdfButton = document.getElementById("pdf-button");
+const shoppingButton = document.getElementById("shopping-button");
+const pdfDownloadButton = document.getElementById("pdf-download");
+
+const statsText = document.getElementById("stats-text");
+const healthText = document.getElementById("health-text");
+
 // ---------- Messages ----------
 
 // Hides the message zone and removes its content
@@ -141,6 +150,8 @@ function showLoggedIn(user) {
   sessionBox.hidden = false;
   authSection.hidden = true;
   favoritesButton.hidden = false;
+  pdfButton.hidden = false;
+  shoppingButton.hidden = false;
 
   loadFavorites();
   refreshRating();
@@ -155,6 +166,12 @@ function showLoggedOut() {
   sessionBox.hidden = true;
   authSection.hidden = false;
   favoritesButton.hidden = true;
+
+  pdfButton.hidden = true;
+  shoppingButton.hidden = true;
+  pdfBox.hidden = true;
+  selectedIds = [];
+  updatePdfButtons();
 
   setOnlyFavorites(false);
   refreshRecipes();
@@ -313,6 +330,20 @@ function showRecipes(recipes) {
         toggleFavorite(recipe.id, favoriteButton),
       );
       actions.appendChild(favoriteButton);
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      // Still checked after a search or a refresh
+      checkbox.checked = selectedIds.includes(recipe.id);
+      checkbox.addEventListener("change", () =>
+        handleSelect(recipe.id, checkbox),
+      );
+
+      const selectLabel = document.createElement("label");
+      selectLabel.className = "select-recipe";
+      selectLabel.appendChild(checkbox);
+      selectLabel.append("Shopping list");
+      actions.appendChild(selectLabel);
     }
 
     item.appendChild(title);
@@ -546,6 +577,211 @@ async function handleRate(event) {
     handleApiError(error);
   }
 }
+// ---------- PDF ----------
+
+// The API accepts 1 to 10 recipes per PDF
+const MAX_PDF_RECIPES = 10;
+
+// Ask for the status every 2 seconds, at most 10 times
+const PDF_WAIT_MS = 2000;
+const MAX_PDF_CHECKS = 10;
+
+// Ids of the checked recipes
+let selectedIds = [];
+
+// true while a PDF is being requested
+let pdfBusy = false;
+
+// Id of the PDF that is ready to download, or null
+let readyJobId = null;
+
+function updatePdfButtons() {
+  pdfButton.disabled = pdfBusy;
+  shoppingButton.disabled = pdfBusy || selectedIds.length === 0;
+  shoppingButton.textContent = `Shopping list (${selectedIds.length})`;
+}
+
+// A checkbox on a card was checked or unchecked
+function handleSelect(recipeId, checkbox) {
+  clearMessage();
+
+  if (!checkbox.checked) {
+    selectedIds = selectedIds.filter((id) => id !== recipeId);
+  } else if (selectedIds.length >= MAX_PDF_RECIPES) {
+    checkbox.checked = false;
+    showError(`At most ${MAX_PDF_RECIPES} recipes per shopping list`);
+  } else {
+    selectedIds.push(recipeId);
+  }
+
+  updatePdfButtons();
+}
+
+// Pauses an async function: await wait(2000)
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// GET /api/pdf/jobs/:id -> 200 { job }, 404, 502, 504
+// Asks for the status until the PDF is done or failed
+async function followPdfJob(jobId, user) {
+  for (let check = 1; check <= MAX_PDF_CHECKS; check++) {
+    await wait(PDF_WAIT_MS);
+
+    // Logged out in the meantime: stop asking
+    if (currentUser !== user) {
+      return;
+    }
+
+    const data = await callApi("GET", `/api/pdf/jobs/${jobId}`);
+
+    if (data.job.status === "done") {
+      pdfStatus.textContent = "Your PDF is ready";
+      readyJobId = jobId;
+      pdfDownloadButton.hidden = false;
+      reloadStats();
+      return;
+    }
+    if (data.job.status === "failed") {
+      pdfStatus.textContent = "Your PDF could not be made, please try again";
+      reloadStats();
+      return;
+    }
+  }
+
+  pdfStatus.textContent = "Your PDF takes too long, please try again later";
+}
+
+// POST /api/pdf/jobs { type, recipeIds } -> 202 { job }, 404, 429, 502, 504
+async function createPdfJob(type, recipeIds) {
+  clearMessage();
+  pdfBox.hidden = true;
+  // Forget the previous PDF
+  readyJobId = null;
+  pdfDownloadButton.hidden = true;
+
+  // A double click would count twice in the limit of 5 PDFs
+  pdfBusy = true;
+  updatePdfButtons();
+
+  const user = currentUser;
+
+  try {
+    const body = { type: type, recipeIds: recipeIds };
+    const data = await callApi("POST", "/api/pdf/jobs", body);
+
+    // Logged out during the request: there is nothing to follow
+    if (currentUser === user) {
+      pdfStatus.textContent = "Your PDF is being made...";
+      pdfBox.hidden = false;
+      await followPdfJob(data.job.id, user);
+    }
+  } catch (error) {
+    // Also the errors of followPdfJob
+    pdfBox.hidden = true;
+    handleApiError(error);
+  }
+
+  // Success or error: the buttons work again
+  pdfBusy = false;
+  updatePdfButtons();
+}
+
+function handleRecipePdf() {
+  createPdfJob("recipe", [openRecipe.id]);
+}
+
+function handleShoppingList() {
+  createPdfJob("shoppingList", selectedIds);
+}
+
+// GET /api/pdf/jobs/:id/pdf -> 200 a PDF file, or a JSON error (409, 502, 504)
+async function fetchPdf(jobId) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const options = { headers: { Authorization: "Bearer " + token } };
+
+  let response;
+  try {
+    response = await fetch(`/api/pdf/jobs/${jobId}/pdf`, options);
+  } catch {
+    throw new Error("Cannot reach the server");
+  }
+
+  // Only a successful answer is a PDF: an error is still JSON
+  if (!response.ok) {
+    const data = await response.json();
+    const error = new Error(data.error.message);
+    error.status = data.error.status;
+    throw error;
+  }
+
+  return response.blob();
+}
+
+async function handleDownload() {
+  clearMessage();
+  pdfDownloadButton.disabled = true;
+
+  try {
+    const blob = await fetchPdf(readyJobId);
+
+    // A temporary address for the file that is now in memory
+    const url = URL.createObjectURL(blob);
+
+    // An invisible link with "download" saves the file
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "recipe-library.pdf";
+    link.click();
+
+    // Free the memory
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    handleApiError(error);
+  }
+
+  pdfDownloadButton.disabled = false;
+}
+
+// ---------- Stats and health ----------
+
+// RabbitMQ needs a moment before the counter knows about a new PDF
+const STATS_WAIT_MS = 1000;
+
+// GET /api/stats -> 200 { stats: { generated, failed } }
+async function loadStats() {
+  try {
+    const data = await callApi("GET", "/api/stats");
+    statsText.textContent = `PDFs generated: ${data.stats.generated}, failed: ${data.stats.failed}`;
+  } catch {
+    statsText.textContent = "PDF counter not available";
+  }
+}
+
+// After a PDF: wait for the RabbitMQ event, then read the counter again
+async function reloadStats() {
+  await wait(STATS_WAIT_MS);
+  loadStats();
+}
+
+// GET /api/health -> 200 { status, database: "up" } or 503 { status, database: "down" }
+// Not with callApi: this 503 has no "error" field
+async function loadHealth() {
+  try {
+    const response = await fetch("/api/health");
+    const data = await response.json();
+
+    if (data.database === "up" || data.database === "down") {
+      healthText.textContent = `Database: ${data.database}`;
+    } else {
+      // Another answer, e.g. 429
+      healthText.textContent = "Database: unknown";
+    }
+  } catch {
+    healthText.textContent = "Database: unknown";
+  }
+}
+
 // ---------- Start ----------
 
 registerForm.addEventListener("submit", handleRegister);
@@ -556,6 +792,11 @@ searchClearButton.addEventListener("click", handleSearchClear);
 detailBackButton.addEventListener("click", handleDetailBack);
 favoritesButton.addEventListener("click", handleFavoritesToggle);
 ratingForm.addEventListener("submit", handleRate);
+pdfButton.addEventListener("click", handleRecipePdf);
+shoppingButton.addEventListener("click", handleShoppingList);
+pdfDownloadButton.addEventListener("click", handleDownload);
 
 checkSession();
 loadRecipes("");
+loadStats();
+loadHealth();

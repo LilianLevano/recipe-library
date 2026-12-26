@@ -23,6 +23,11 @@
     <main>
         <!-- Errors and success messages -->
         <div id="message" class="message" hidden></div>
+        <!-- Status of the last PDF, visible above the list and the detail -->
+        <div id="pdf-box" class="card pdf-box" hidden>
+            <span id="pdf-status"></span>
+            <button id="pdf-download" type="button" hidden>Download</button>
+        </div>
 
         <!-- Hidden when logged in -->
         <section id="auth-section" class="auth">
@@ -61,13 +66,15 @@
                 <button id="search-clear" type="button" class="secondary" aria-label="Clear search">✕</button>
                 <button id="favorites-button" type="button" class="secondary" hidden>My favorites</button>
             </form>
-
+            <button id="shopping-button" type="button" class="shopping-button" hidden disabled>Shopping list
+                (0)</button>
             <ul id="recipe-list" class="recipe-list"></ul>
             <p id="recipes-empty" class="empty" hidden>No recipes found</p>
         </section>
         <!-- Replaces the recipe list when a recipe is open -->
         <section id="detail-section" class="card" hidden>
             <button id="detail-back" type="button" class="secondary">Back</button>
+            <button id="pdf-button" type="button" hidden>PDF</button>
 
             <h2 id="detail-title" class="detail-title"></h2>
             <p id="detail-meta" class="recipe-meta"></p>
@@ -96,6 +103,10 @@
             </div>
         </section>
     </main>
+    <footer class="footer">
+        <span id="stats-text"></span>
+        <span id="health-text"></span>
+    </footer>
 </body>
 
 </html>

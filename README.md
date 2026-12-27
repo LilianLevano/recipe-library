@@ -17,6 +17,191 @@ De PDF-service stuurt events via RabbitMQ terug naar de gateway, die het aantal 
 
 **Technologieën:** Node.js, Express, TypeScript, Prisma, PostgreSQL, RabbitMQ, Docker.
 
+## Vereisten
+
+- Docker en Docker Compose
+- Node.js 24 (alleen nodig voor de tests en om te starten zonder Docker)
+
+De poorten 3000, 3001, 3002, 5432, 5673 en 15673 moeten vrij zijn.
+
+## Opstarten met Docker
+
+Dit is de eenvoudigste manier. Eén commando start de drie servers, PostgreSQL en RabbitMQ:
+
+```bash
+docker compose up -d --build
+```
+
+Een `.env` is niet nodig: `docker-compose.yml` bevat standaardwaarden voor ontwikkeling.
+Bij de start maken de services zelf hun tabellen aan, met een admin-account en een voorbeeldrecept.
+
+| Adres                            | Wat                                         |
+| -------------------------------- | ------------------------------------------- |
+| `http://localhost:3000`          | de front-end                                |
+| `http://localhost:3000/api-docs` | de API-documentatie (Swagger)               |
+| `http://localhost:15673`         | RabbitMQ management-UI (`guest` / `guest`)  |
+
+Stoppen kan met `docker compose down`. Met `docker compose down -v` wordt ook de database gewist.
+
+`npm run build` bouwt alleen de Docker-images, zonder ze te starten.
+
+## Opstarten zonder Docker
+
+Met `npm run run` draaien de drie servers rechtstreeks op je pc. PostgreSQL en RabbitMQ blijven in Docker.
+
+**1. Installeren**
+
+```bash
+npm install
+npm run db:generate --workspaces
+```
+
+Het tweede commando maakt de Prisma Client aan. Die code staat niet in Git, en zonder die code werken de servers en de tests niet.
+
+**2. De `.env`-bestanden aanmaken**
+
+```bash
+cp gateway/.env.example gateway/.env
+cp recipe-service/.env.example recipe-service/.env
+cp pdf-service/.env.example pdf-service/.env
+```
+
+De waarden werken meteen op je eigen pc. `PDF_SERVICE_API_KEY` (gateway) en `ADMIN_API_KEY` (PDF-service) moeten altijd gelijk zijn.
+
+**3. De databases klaarzetten**
+
+Start alles één keer met Docker, zodat de tabellen en de voorbeeldgegevens worden aangemaakt.
+Stop daarna de drie servers, want ze gebruiken dezelfde poorten:
+
+```bash
+docker compose up -d --build
+docker compose stop gateway recipe-service pdf-service
+```
+
+**4. De servers starten**
+
+```bash
+npm run run
+```
+
+## Testaccounts
+
+| Account   | Email                 | Wachtwoord  | Rechten                                                               |
+| --------- | --------------------- | ----------- | --------------------------------------------------------------------- |
+| Admin     | `admin@recipes.local` | `Admin123!` | alles, ook recepten beheren en API-keys aanmaken                      |
+| Gebruiker | zelf registreren      | min. 8 tekens | recepten bekijken, favorieten, beoordelingen en PDF's               |
+
+Het admin-account wordt aangemaakt bij de eerste start met Docker. Een nieuw account krijgt altijd de rol `user`.
+
+Voor de PDF-service is de hoofdsleutel `dev-only-api-key` in Docker, en `change_me` als je de `.env.example`-bestanden kopieert.
+
+Deze gegevens zijn alleen bedoeld om lokaal te testen.
+
+## Testen
+
+### Automatische tests
+
+```bash
+npm install
+npm run db:generate --workspaces
+npm test
+```
+
+`npm test` voert de tests van de drie services uit. Voor één service: `npm test -w gateway`, `-w recipe-service` of `-w pdf-service`.
+Docker, de database en RabbitMQ zijn niet nodig: de tests vervangen ze door mocks.
+
+| Soort       | Map                 | Wat wordt er getest                                                                       | Gateway | Recipe-service | PDF-service |
+| ----------- | ------------------- | ----------------------------------------------------------------------------------------- | ------- | -------------- | ----------- |
+| Unit        | `tests/unit`        | één functie apart, zonder HTTP                                                            | 24      | 4              | 11          |
+| Integratie  | `tests/integration` | een echte request door de hele app met `supertest`: route, validatie, rechten, statuscode | 70      | 9              | 19          |
+| Contract    | `tests/contract`    | het formaat van de antwoorden van de PDF-service, zie [Contract test](#contract-test)     | -       | -              | 8           |
+
+Sommige tests simuleren een fout, bv. een service die uitstaat. De foutmeldingen (`stderr`) in de terminal horen daarbij.
+Alleen de samenvatting onderaan telt.
+
+### Met de hand testen
+
+Start alles met Docker en open `http://localhost:3000`.
+
+1. **Zonder account:** bekijk en zoek recepten.
+2. **Als gebruiker:** registreer en log in. Bewaar een recept als favoriet en geef het een score.
+3. **PDF:** open een recept en klik op "PDF", of kies recepten in de lijst en klik op "Shopping list". Na ongeveer 3 seconden is de PDF klaar.
+4. **Events:** na elke PDF gaat de teller onderaan de pagina omhoog. Die telling komt via RabbitMQ.
+5. **Als admin:** log in met het admin-account. Maak, wijzig en verwijder een recept, en maak een API-key aan.
+6. **Externe service rechtstreeks:** stuur met Postman `GET http://localhost:3002/ping` met de header `X-API-Key` en je nieuwe sleutel. Dat geeft `200`. Trek de sleutel in en probeer opnieuw: nu krijg je `403`.
+7. **Een service die uitstaat:** voer `docker compose stop recipe-service` uit en herlaad de pagina. De front-end toont "Recipe service unavailable" (status `502`). Start hem weer met `docker compose start recipe-service`.
+
+Let op de [limieten](#rate-limiting): 10 keer inloggen of registreren per 15 minuten en 5 PDF's per 10 minuten.
+Met `docker compose restart gateway` begint de telling opnieuw.
+
+## API-documentatie
+
+De volledige documentatie staat op de gateway: **`http://localhost:3000/api-docs`** (ook via de link "API docs" onderaan de front-end).
+Ze toont alle routes van de gateway, de recipe-service en de PDF-service, met de body, de antwoorden en de statuscodes.
+
+De documentatie wordt gemaakt met `swagger-jsdoc`: boven elke route staat een `@openapi`-commentaar.
+Bij de start leest de gateway die commentaren uit de drie services (`gateway/src/swagger.ts`) en toont ze met Swagger UI.
+
+Een beveiligde route testen:
+
+1. Voer `POST /api/auth/login` uit met "Try it out" en kopieer de token.
+2. Klik bovenaan op "Authorize" en plak de token bij `bearerAuth`, zonder `Bearer` ervoor.
+
+"Try it out" werkt alleen voor de routes van de gateway.
+De routes op poort 3001 en 3002 staan er als documentatie: de browser blokkeert die requests (CORS). Test ze met Postman.
+
+### Overzicht van de gateway
+
+| Route                                                | Toegang                    | Wat                                            |
+| ---------------------------------------------------- | -------------------------- | ---------------------------------------------- |
+| `POST /api/auth/register`, `POST /api/auth/login`    | publiek                    | account aanmaken, inloggen                     |
+| `GET /api/me`                                        | ingelogd                   | het eigen account                              |
+| `GET /api/recipes`, `GET /api/recipes/:id`           | publiek                    | recepten bekijken, zoeken met `?search=`       |
+| `POST /api/recipes`, `PUT` en `DELETE /api/recipes/:id` | admin                   | recepten beheren                               |
+| `GET` en `POST /api/favorites`, `DELETE /api/favorites/:recipeId` | ingelogd      | eigen favorieten                               |
+| `GET` en `PUT /api/ratings/:recipeId`                | ingelogd                   | gemiddelde score, zelf een score van 1 tot 5 geven |
+| `POST /api/pdf/jobs`, `GET /api/pdf/jobs/:id`, `GET /api/pdf/jobs/:id/pdf` | ingelogd | PDF aanmaken, status opvragen, downloaden |
+| `GET` en `POST /api/admin/api-keys`, `DELETE /api/admin/api-keys/:id` | admin     | API-keys beheren                               |
+| `GET /api/stats`                                     | publiek                    | aantal gemaakte en mislukte PDF's              |
+| `GET /api/health`                                    | publiek                    | status van de gateway en zijn database         |
+
+Elke fout heeft hetzelfde formaat: `{ "error": { "status": 404, "message": "Recipe not found" } }`.
+Bij ongeldige invoer (`400`) staat in `details` welke velden fout zijn.
+
+## Authenticatie en rechten
+
+Na het inloggen krijgt de gebruiker een JWT, die standaard 1 uur geldig is. De client stuurt hem mee in de header `Authorization: Bearer <token>`.
+In de token staan alleen het id en de rol van de gebruiker. Het wachtwoord wordt gehasht met bcrypt en nooit teruggestuurd.
+
+| Status             | Betekenis                                                         |
+| ------------------ | ----------------------------------------------------------------- |
+| `401 Unauthorized` | geen token, of de token is ongeldig of verlopen                   |
+| `403 Forbidden`    | wel ingelogd, maar geen admin                                     |
+
+## Recipe-service en proxy
+
+De recipe-service is de interne microservice, met een eigen database en een volledige CRUD van recepten en ingrediënten.
+De gateway stuurt `/api/recipes` door met een proxy (`http-proxy-middleware`):
+
+```
+client → gateway (controleert token en rol) → recipe-service → database "recipes"
+```
+
+- De gateway controleert wie de request doet. De recipe-service controleert de gegevens zelf (`400`) en of het recept bestaat (`404`).
+- Een `PUT` vervangt alle ingrediënten van het recept.
+- Staat de recipe-service uit, dan antwoordt de gateway `502`.
+
+De service heeft zelf geen authenticatie. Poort 3001 is alleen open om lokaal te testen; in productie zou enkel de gateway hem kunnen bereiken.
+
+## Front-end
+
+De front-end staat in `gateway/public/`: gewone HTML, CSS en JavaScript, zonder framework. De gateway serveert ze met `express.static`.
+
+- Alle API's van de gateway worden aangeroepen met `fetch`.
+- Knoppen die niet mogen, zijn verborgen: beheer is alleen zichtbaar voor een admin. De echte controle gebeurt altijd op de server.
+- Fouten van de API verschijnen als melding op de pagina, met de velden die fout zijn. Bij een verlopen token moet je opnieuw inloggen.
+- De token wordt bewaard in `localStorage`, zodat je ingelogd blijft na het herladen.
+
 ## Rate limiting
 
 De gateway beperkt het aantal requests per IP-adres met `express-rate-limit`.
@@ -289,40 +474,3 @@ De route is publiek omdat ze alleen twee totalen toont, zonder persoonlijke gege
 
 De queue bekijken kan in de management-UI op `http://localhost:15673` (`guest` / `guest`).
 Vanaf je eigen pc luistert RabbitMQ op poort `5673`, binnen Docker op `5672`.
-
-## Vereisten
-
-- Node.js 20 of hoger
-- Docker en Docker Compose
-
-## Installatie
-
-```bash
-npm install
-```
-
-Kopieer in elke service `.env.example` naar `.env` en vul de waarden in.
-
-## Opstarten
-
-```bash
-npm run run
-```
-
-TODO: opstarten met Docker Compose.
-
-## Testen
-
-```bash
-npm test
-```
-
-TODO: welke tests er zijn en wat ze controleren.
-
-## API-documentatie
-
-TODO: link naar de documentatie op de gateway.
-
-## Testaccounts
-
-TODO

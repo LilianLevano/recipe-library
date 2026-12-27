@@ -1,18 +1,18 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { HttpError } from "../src/api/errors/HttpError";
-import { signToken } from "../src/business/tokenService";
+import { createApp } from "../../src/app";
+import { HttpError } from "../../src/api/errors/HttpError";
+import { signToken } from "../../src/business/tokenService";
 import {
   fetchApiKeys,
   sendCreateApiKey,
   sendRevokeApiKey,
   type ApiKeyInfo,
   type NewApiKey,
-} from "../src/data/pdfClient";
+} from "../../src/data/pdfClient";
 
 // Replace the pdf-service client with fakes: these tests never call the real pdf-service
-vi.mock("../src/data/pdfClient", () => ({
+vi.mock("../../src/data/pdfClient", () => ({
   fetchApiKeys: vi.fn(),
   sendCreateApiKey: vi.fn(),
   sendRevokeApiKey: vi.fn(),

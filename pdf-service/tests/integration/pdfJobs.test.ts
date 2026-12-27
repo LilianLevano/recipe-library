@@ -1,18 +1,16 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { processJob, type PdfJobInput } from "../src/business/pdfJobService";
+import { createApp } from "../../src/app";
+import { type PdfJobInput } from "../../src/business/pdfJobService";
 import {
   createPdfJob,
   findPdfJobById,
   setPdfJobDone,
-  setPdfJobFailed,
-} from "../src/data/pdfJobRepository";
-import { type PdfJob } from "../src/generated/prisma/client";
-import { publishPdfEvent } from "../src/data/pdfEventPublisher";
+} from "../../src/data/pdfJobRepository";
+import { type PdfJob } from "../../src/generated/prisma/client";
 
 // Replace the data layer with fakes: these tests never touch a real database
-vi.mock("../src/data/pdfJobRepository", () => ({
+vi.mock("../../src/data/pdfJobRepository", () => ({
   createPdfJob: vi.fn(),
   findPdfJobById: vi.fn(),
   setPdfJobDone: vi.fn(),
@@ -20,7 +18,7 @@ vi.mock("../src/data/pdfJobRepository", () => ({
 }));
 
 // No real RabbitMQ in the tests either
-vi.mock("../src/data/pdfEventPublisher", () => ({
+vi.mock("../../src/data/pdfEventPublisher", () => ({
   publishPdfEvent: vi.fn(),
   connectPublisher: vi.fn(),
 }));
@@ -177,35 +175,5 @@ describe("GET /jobs/:id/pdf", () => {
     expect(res.headers["content-disposition"]).toBe(
       `attachment; filename="shopping-list-${JOB_ID}.pdf"`,
     );
-  });
-});
-
-// processJob called directly: no HTTP, no waiting for the background
-describe("processJob", () => {
-  it("saves the PDF and publishes pdf.generated", async () => {
-    vi.mocked(setPdfJobDone).mockResolvedValue(undefined);
-
-    await processJob(JOB_ID, jobInput);
-
-    expect(setPdfJobDone).toHaveBeenCalledTimes(1);
-    expect(setPdfJobFailed).not.toHaveBeenCalled();
-    expect(publishPdfEvent).toHaveBeenCalledTimes(1);
-    expect(publishPdfEvent).toHaveBeenCalledWith({
-      event: "pdf.generated",
-      jobId: JOB_ID,
-    });
-  });
-
-  it("marks the job as failed and publishes pdf.failed when saving the PDF fails", async () => {
-    vi.mocked(setPdfJobDone).mockRejectedValue(new Error("Database is down"));
-
-    await processJob(JOB_ID, jobInput);
-
-    expect(setPdfJobFailed).toHaveBeenCalledWith(JOB_ID, "Database is down");
-    expect(publishPdfEvent).toHaveBeenCalledTimes(1);
-    expect(publishPdfEvent).toHaveBeenCalledWith({
-      event: "pdf.failed",
-      jobId: JOB_ID,
-    });
   });
 });

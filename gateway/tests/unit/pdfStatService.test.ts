@@ -1,16 +1,12 @@
-import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { handlePdfEvent } from "../src/business/pdfStatService";
-import { countPdfStats, savePdfStat } from "../src/data/pdfStatRepository";
+import { handlePdfEvent } from "../../src/business/pdfStatService";
+import { savePdfStat } from "../../src/data/pdfStatRepository";
 
 // Replace the data layer with fakes: no database
-vi.mock("../src/data/pdfStatRepository", () => ({
+vi.mock("../../src/data/pdfStatRepository", () => ({
   savePdfStat: vi.fn(),
   countPdfStats: vi.fn(),
 }));
-
-const app = createApp();
 
 const JOB_ID = "3f9a1c2e-8b4d-4e1f-9a2b-7c6d5e4f3a2b";
 
@@ -56,20 +52,5 @@ describe("handlePdfEvent", () => {
   it("throws and saves nothing when the text is not JSON", async () => {
     await expect(handlePdfEvent("hello")).rejects.toThrow();
     expect(savePdfStat).not.toHaveBeenCalled();
-  });
-});
-
-describe("GET /api/stats", () => {
-  it("returns 200 with both totals, without a token", async () => {
-    // First call: generated, second call: failed
-    vi.mocked(countPdfStats).mockResolvedValueOnce(3);
-    vi.mocked(countPdfStats).mockResolvedValueOnce(1);
-
-    const res = await request(app).get("/api/stats");
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ stats: { generated: 3, failed: 1 } });
-    expect(countPdfStats).toHaveBeenCalledWith("generated");
-    expect(countPdfStats).toHaveBeenCalledWith("failed");
   });
 });

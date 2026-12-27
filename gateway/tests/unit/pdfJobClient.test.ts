@@ -2,15 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   jobRequestContract,
   jobResponseContract,
-} from "../../contracts/pdfServiceContract";
-import { HttpError } from "../src/api/errors/HttpError";
+} from "../../../contracts/pdfServiceContract";
+import { HttpError } from "../../src/api/errors/HttpError";
 import {
   fetchPdfFile,
   fetchPdfJob,
   sendCreatePdfJob,
   type PdfJob,
   type PdfRecipeInput,
-} from "../src/data/pdfJobClient";
+} from "../../src/data/pdfJobClient";
 
 // Replace the real fetch: these tests never use the network
 vi.stubGlobal("fetch", vi.fn());

@@ -5,7 +5,7 @@ import {
   mergeIngredients,
   type IngredientInput,
   type RecipeInput,
-} from "../src/business/pdfDocuments";
+} from "../../src/business/pdfDocuments";
 
 // Real unit tests: these functions use no database, so nothing is mocked
 

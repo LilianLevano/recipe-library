@@ -2,8 +2,8 @@ import express from "express";
 import request from "supertest";
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
-import { validate } from "../src/api/middlewares/validate";
-import { errorHandler } from "../src/api/middlewares/errorHandler";
+import { validate } from "../../src/api/middlewares/validate";
+import { errorHandler } from "../../src/api/middlewares/errorHandler";
 
 // A tiny app that only exists for these tests: one route protected by validate()
 function createTestApp() {

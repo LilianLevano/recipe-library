@@ -3,20 +3,20 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { compare, hash } from "bcryptjs";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { errorHandler } from "../src/api/middlewares/errorHandler";
-import { requireAuth } from "../src/api/middlewares/requireAuth";
-import { requireRole } from "../src/api/middlewares/requireRole";
-import { signToken, verifyToken } from "../src/business/tokenService";
+import { createApp } from "../../src/app";
+import { errorHandler } from "../../src/api/middlewares/errorHandler";
+import { requireAuth } from "../../src/api/middlewares/requireAuth";
+import { requireRole } from "../../src/api/middlewares/requireRole";
+import { signToken, verifyToken } from "../../src/business/tokenService";
 import {
   createUser,
   findUserByEmail,
   findUserById,
-} from "../src/data/userRepository";
-import { Prisma, type User } from "../src/generated/prisma/client";
+} from "../../src/data/userRepository";
+import { Prisma, type User } from "../../src/generated/prisma/client";
 
 // Replace the data layer with fakes: these tests never touch a real database
-vi.mock("../src/data/userRepository", () => ({
+vi.mock("../../src/data/userRepository", () => ({
   findUserByEmail: vi.fn(),
   findUserById: vi.fn(),
   createUser: vi.fn(),

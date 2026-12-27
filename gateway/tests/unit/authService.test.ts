@@ -1,15 +1,15 @@
 import { hash } from "bcryptjs";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { login, toPublicUser } from "../src/business/authService";
-import { verifyToken } from "../src/business/tokenService";
+import { login, toPublicUser } from "../../src/business/authService";
+import { verifyToken } from "../../src/business/tokenService";
 import {
   createUser,
   findUserByEmail,
   findUserById,
-} from "../src/data/userRepository";
-import type { User } from "../src/generated/prisma/client";
+} from "../../src/data/userRepository";
+import type { User } from "../../src/generated/prisma/client";
 
-vi.mock("../src/data/userRepository", () => ({
+vi.mock("../../src/data/userRepository", () => ({
   findUserByEmail: vi.fn(),
   findUserById: vi.fn(),
   createUser: vi.fn(),

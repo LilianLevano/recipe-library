@@ -1,6 +1,6 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
+import { createApp } from "../../src/app";
 
 // Own file on purpose: vitest gives every test file fresh modules,
 // so the limiter counters start at zero here

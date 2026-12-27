@@ -1,6 +1,6 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
+import { createApp } from "../../src/app";
 import {
   createRecipe,
   deleteRecipe,
@@ -8,11 +8,11 @@ import {
   findRecipes,
   updateRecipe,
   type RecipeWithIngredients,
-} from "../src/data/recipeRepository";
-import { Prisma } from "../src/generated/prisma/client";
+} from "../../src/data/recipeRepository";
+import { Prisma } from "../../src/generated/prisma/client";
 
 // Replace the data layer with fakes: these tests never touch a real database
-vi.mock("../src/data/recipeRepository", () => ({
+vi.mock("../../src/data/recipeRepository", () => ({
   findRecipes: vi.fn(),
   findRecipeById: vi.fn(),
   createRecipe: vi.fn(),

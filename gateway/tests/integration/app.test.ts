@@ -1,10 +1,10 @@
 import request from "supertest";
 import { describe, it, expect, vi } from "vitest";
-import { createApp } from "../src/app";
-import { pingDatabase } from "../src/data/healthRepository";
+import { createApp } from "../../src/app";
+import { pingDatabase } from "../../src/data/healthRepository";
 
 // Replace the data layer with a fake: these tests never touch a real database
-vi.mock("../src/data/healthRepository", () => ({
+vi.mock("../../src/data/healthRepository", () => ({
   pingDatabase: vi.fn(),
 }));
 

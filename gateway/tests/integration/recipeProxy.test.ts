@@ -2,8 +2,8 @@ import type { Server } from "node:http";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { signToken } from "../src/business/tokenService";
+import { createApp } from "../../src/app";
+import { signToken } from "../../src/business/tokenService";
 
 // recipeProxy reads this address when it is imported.
 // vi.hoisted runs before the imports, so the address is ready in time

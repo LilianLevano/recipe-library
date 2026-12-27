@@ -4,31 +4,31 @@ import {
   errorResponseContract,
   jobRequestContract,
   jobResponseContract,
-} from "../../contracts/pdfServiceContract";
-import { createApp } from "../src/app";
-import { findApiKeyByHash } from "../src/data/apiKeyRepository";
+} from "../../../contracts/pdfServiceContract";
+import { createApp } from "../../src/app";
+import { findApiKeyByHash } from "../../src/data/apiKeyRepository";
 import {
   createPdfJob,
   findPdfJobById,
   setPdfJobDone,
-} from "../src/data/pdfJobRepository";
-import { type PdfJob } from "../src/generated/prisma/client";
+} from "../../src/data/pdfJobRepository";
+import { type PdfJob } from "../../src/generated/prisma/client";
 
 // Contract test: checks the FORMAT of the answers, not the logic.
 // The app is real, only the database and RabbitMQ are fakes
-vi.mock("../src/data/pdfJobRepository", () => ({
+vi.mock("../../src/data/pdfJobRepository", () => ({
   createPdfJob: vi.fn(),
   findPdfJobById: vi.fn(),
   setPdfJobDone: vi.fn(),
   setPdfJobFailed: vi.fn(),
 }));
 
-vi.mock("../src/data/pdfEventPublisher", () => ({
+vi.mock("../../src/data/pdfEventPublisher", () => ({
   publishPdfEvent: vi.fn(),
   connectPublisher: vi.fn(),
 }));
 
-vi.mock("../src/data/apiKeyRepository", () => ({
+vi.mock("../../src/data/apiKeyRepository", () => ({
   createApiKey: vi.fn(),
   findAllApiKeys: vi.fn(),
   findApiKeyById: vi.fn(),

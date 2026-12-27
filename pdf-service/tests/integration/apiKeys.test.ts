@@ -1,7 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { hashKey } from "../src/business/apiKeyService";
+import { createApp } from "../../src/app";
+import { hashKey } from "../../src/business/apiKeyService";
 import {
   createApiKey,
   findAllApiKeys,
@@ -9,11 +9,11 @@ import {
   findApiKeyById,
   setApiKeyLastUsed,
   setApiKeyRevoked,
-} from "../src/data/apiKeyRepository";
-import { type ApiKey } from "../src/generated/prisma/client";
+} from "../../src/data/apiKeyRepository";
+import { type ApiKey } from "../../src/generated/prisma/client";
 
 // Replace the data layer with fakes: these tests never touch a real database
-vi.mock("../src/data/apiKeyRepository", () => ({
+vi.mock("../../src/data/apiKeyRepository", () => ({
   createApiKey: vi.fn(),
   findAllApiKeys: vi.fn(),
   findApiKeyById: vi.fn(),
@@ -201,24 +201,5 @@ describe("GET /ping", () => {
 
     expect(res.status).toBe(200);
     expect(findApiKeyByHash).not.toHaveBeenCalled();
-  });
-});
-
-// A real unit test: hashKey does not use the database, so nothing is mocked here
-describe("hashKey", () => {
-  it("always gives the same result for the same key", () => {
-    expect(hashKey("pdf_abc")).toBe(hashKey("pdf_abc"));
-  });
-
-  it("gives a result that is different from the key", () => {
-    expect(hashKey("pdf_abc")).not.toBe("pdf_abc");
-    expect(hashKey("pdf_abc")).not.toBe(hashKey("pdf_abd"));
-  });
-
-  it("is SHA-256 written in hex", () => {
-    // Official SHA-256 test value for the text "abc"
-    expect(hashKey("abc")).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
   });
 });

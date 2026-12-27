@@ -1,13 +1,13 @@
 import request from "supertest";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { recipeProxy } from "../src/api/middlewares/recipeProxy";
-import { signToken } from "../src/business/tokenService";
+import { createApp } from "../../src/app";
+import { recipeProxy } from "../../src/api/middlewares/recipeProxy";
+import { signToken } from "../../src/business/tokenService";
 
 // Replace the proxy with a fake: these tests never reach a real recipe-service.
 // If the fake was called, the request got through requireAuth and requireRole
-vi.mock("../src/api/middlewares/recipeProxy", () => ({
+vi.mock("../../src/api/middlewares/recipeProxy", () => ({
   recipeProxy: vi.fn((_req: Request, res: Response) => {
     res.status(200).json({ forwarded: true });
   }),

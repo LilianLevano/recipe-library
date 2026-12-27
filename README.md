@@ -226,8 +226,8 @@ Die afspraak staat op één plaats, in `contracts/pdfServiceContract.ts`, en de 
 
 | Test                                 | Controleert                                                        |
 | ------------------------------------ | ------------------------------------------------------------------ |
-| `pdf-service/tests/contract.test.ts` | de echte antwoorden van de PDF-service volgen het contract         |
-| `gateway/tests/pdfJobClient.test.ts` | wat de gateway verstuurt volgt het contract, en de nagebootste job ook |
+| `pdf-service/tests/contract/contract.test.ts` | de echte antwoorden van de PDF-service volgen het contract         |
+| `gateway/tests/unit/pdfJobClient.test.ts` | wat de gateway verstuurt volgt het contract, en de nagebootste job ook |
 
 Verandert één kant het formaat, dan faalt een test nog voor de fout in de applicatie opduikt.
 Het contract gebruikt `z.strictObject`: niet alleen een ontbrekend veld, maar ook een extra veld laat de test falen.

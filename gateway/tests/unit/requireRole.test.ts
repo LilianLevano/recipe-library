@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
-import { requireRole } from "../src/api/middlewares/requireRole";
+import { requireRole } from "../../src/api/middlewares/requireRole";
 
 // requireRole never uses res: an empty object is enough
 const res = {} as Response;

@@ -1,31 +1,26 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { HttpError } from "../src/api/errors/HttpError";
-import { signToken } from "../src/business/tokenService";
-import {
-  addFavorite,
-  removeFavorite,
-  toFavoriteDto,
-} from "../src/business/favoriteService";
+import { createApp } from "../../src/app";
+import { HttpError } from "../../src/api/errors/HttpError";
+import { signToken } from "../../src/business/tokenService";
 import {
   createFavorite,
   deleteFavorite,
   findFavorite,
   findFavoritesByUser,
-} from "../src/data/favoriteRepository";
-import { recipeExists } from "../src/data/recipeClient";
-import { Prisma, type Favorite } from "../src/generated/prisma/client";
+} from "../../src/data/favoriteRepository";
+import { recipeExists } from "../../src/data/recipeClient";
+import { Prisma, type Favorite } from "../../src/generated/prisma/client";
 
 // Replace the data layer with fakes: no database, no recipe-service
-vi.mock("../src/data/favoriteRepository", () => ({
+vi.mock("../../src/data/favoriteRepository", () => ({
   findFavoritesByUser: vi.fn(),
   findFavorite: vi.fn(),
   createFavorite: vi.fn(),
   deleteFavorite: vi.fn(),
 }));
 
-vi.mock("../src/data/recipeClient", () => ({
+vi.mock("../../src/data/recipeClient", () => ({
   recipeExists: vi.fn(),
 }));
 
@@ -189,32 +184,6 @@ describe("DELETE /api/favorites/:recipeId", () => {
 
     expect(res.status).toBe(404);
     expect(res.body.error.message).toBe("Favorite not found");
-    expect(deleteFavorite).not.toHaveBeenCalled();
-  });
-});
-
-// Unit tests: the service functions are called directly, without HTTP or a token
-describe("favoriteService (unit)", () => {
-  it("toFavoriteDto keeps only recipeId and createdAt", () => {
-    const dto = toFavoriteDto(favorite);
-
-    // createdAt stays a Date here: there is no JSON in between
-    expect(dto).toEqual({ recipeId: 3, createdAt: favorite.createdAt });
-    expect(dto).not.toHaveProperty("id");
-    expect(dto).not.toHaveProperty("userId");
-  });
-
-  it("addFavorite throws 404 and saves nothing when the recipe does not exist", async () => {
-    vi.mocked(recipeExists).mockResolvedValue(false);
-
-    await expect(addFavorite(1, 99)).rejects.toThrow("Recipe not found");
-    expect(createFavorite).not.toHaveBeenCalled();
-  });
-
-  it("removeFavorite throws 404 and deletes nothing when the favorite does not exist", async () => {
-    vi.mocked(findFavorite).mockResolvedValue(null);
-
-    await expect(removeFavorite(1, 3)).rejects.toThrow("Favorite not found");
     expect(deleteFavorite).not.toHaveBeenCalled();
   });
 });

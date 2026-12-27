@@ -1,23 +1,23 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../src/app";
-import { signToken } from "../src/business/tokenService";
+import { createApp } from "../../src/app";
+import { signToken } from "../../src/business/tokenService";
 import {
   fetchPdfFile,
   fetchPdfJob,
   sendCreatePdfJob,
   type PdfJob,
-} from "../src/data/pdfJobClient";
-import { fetchRecipe, type Recipe } from "../src/data/recipeClient";
+} from "../../src/data/pdfJobClient";
+import { fetchRecipe, type Recipe } from "../../src/data/recipeClient";
 
 // Replace both clients with fakes: no pdf-service, no recipe-service
-vi.mock("../src/data/pdfJobClient", () => ({
+vi.mock("../../src/data/pdfJobClient", () => ({
   sendCreatePdfJob: vi.fn(),
   fetchPdfJob: vi.fn(),
   fetchPdfFile: vi.fn(),
 }));
 
-vi.mock("../src/data/recipeClient", () => ({
+vi.mock("../../src/data/recipeClient", () => ({
   recipeExists: vi.fn(),
   fetchRecipe: vi.fn(),
 }));

@@ -14,6 +14,28 @@ export function createApp() {
     res.json({ service: "pdf-service", status: "ok" });
   });
 
+  /**
+   * @openapi
+   * /ping:
+   *   get:
+   *     tags: [PDF-service (external)]
+   *     servers:
+   *       - url: http://localhost:3002
+   *     summary: Check if an API key works
+   *     security:
+   *       - apiKeyAuth: []
+   *     responses:
+   *       200:
+   *         description: The key is valid
+   *         content:
+   *           application/json:
+   *             example:
+   *               status: ok
+   *       401:
+   *         description: No X-API-Key header
+   *       403:
+   *         description: Unknown or revoked API key
+   */
   app.get("/ping", requireApiKey, (_req, res) => {
     res.json({ status: "ok" });
   });

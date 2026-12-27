@@ -30,6 +30,13 @@ COPY gateway/public gateway/public
 COPY gateway/prisma gateway/prisma
 COPY gateway/prisma.config.ts gateway/
 
+# Swagger reads the @openapi comments from the source files at startup (see src/swagger.ts)
+COPY gateway/src/app.ts gateway/src/
+COPY gateway/src/api/routes gateway/src/api/routes
+COPY recipe-service/src/api/routes recipe-service/src/api/routes
+COPY pdf-service/src/app.ts pdf-service/src/
+COPY pdf-service/src/api/routes pdf-service/src/api/routes
+
 WORKDIR /app/gateway
 USER node
 EXPOSE 3000
